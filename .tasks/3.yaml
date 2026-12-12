@@ -1,0 +1,58 @@
+id: 3
+title: Reconcile and publish the TypeScript reusable workflow
+state: done
+scope:
+  - .github/workflows/app.yml
+  - .github/workflows/template.yml
+  - check-template.sh
+  - README.md
+  - template/package.json
+  - template/package-lock.json
+  - template/web/package-lock.json
+checks:
+  - bash -n check-template.sh
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T20:41:29.911Z
+    commit: 7e92a77b1376
+    text: Operator approved four-task release plan and upstream reconciliation; preserve upstream workflow/dependency updates, no force push or silent conflict resolution. Parent fetched origin/main42fa00845f89382bc0f603228ed2e502385a9456. Parent attempts ordinary merge before isolated implementation; on conflict operator resolves. Immutable renderer13339625f878ad3ad060bebca22fb185df502c92 remotely verified. This task preserves existing generated caller pin until workflow release and seed proofs; tag v0.2.27 only on exact hosted-tested commit, never move existing tags. Worker prepares/checks only; parent lands/pushes/tags under approval. No platform cutover/Python removal/live app creation.
+  - at: 2026-12-12T21:13:39.911Z
+    commit: 7e92a77b1376
+    text: Operator now explicitly authorised agent resolution of pending merge via request fix for me. Bounded task4 resolves current conflict in main, reviewer must approve before merge completion. Task3 follows on clean committed merge for full acceptance/release preparation; no change to publication/seed/tag/caller gates.
+  - at: 2026-12-12T21:16:51.483Z
+    commit: e2d7339b4098
+    text: Conflict resolution task4 reviewed APPROVE; parent completed approved merge using exact index without staging task metadata. Task3 now proceeds in isolated worktree from current clean main, record exact base HEAD. Preserve incoming dependency updates; advance historical parity baseline only to actual verified upstream Copier SHA42fa00845f89382bc0f603228ed2e502385a9456, not candidate provenance. Existing workflow already Go13339625; audit necessary release wiring and all3 catalogue types, no unrelated redesign. Caller stays existing pin until both releases/seeds gate. Parent handles main push and tag after reviewer and hosted proof.
+  - at: 2026-12-12T21:20:52.883Z
+    commit: e2d7339b4098
+    text: "Worker base e2d7339b40985dec802c3934fcbd19465b94989b. Only check-template.sh baseline pin and README changed; actual origin/main Copier42fa008 verified, its three dependency blobs preserved. Read-only remote verification: renderer13339625 is an ancestor of platform origin/main1e1a398a07d70f75f4f9e536997a57dc11b2efd5; TypeScript v0.2.27 absent, v0.2.26 caller unchanged. Scratch probe /tmp/swhurl-ts-task3.VGvPQS/probe.log: actual workflow render/declaration and seed publication/lookup scripts (Docker/GH mocked at effects), static mode/permissions and 13 run-block syntax checks, three catalogue slugs, ordinary missing-document refusal and scheduled-job refusal passed. Exact v7.4.0 Buildx action input parser (c3c9e263) and unchanged Python assertion passed for all three seed labels; no CSV fix needed here. Next: one machine-leased durable tk done; no edits/run duplication while it runs."
+  - at: 2026-12-12T21:21:12.980Z
+    commit: e2d7339b4098
+    text: "Final acceptance registered (no duplicate): durable run 01M9P2339ER5XG64GX1NPA8411, request typescript-task3-e2d7339-final-gate, spec digest 526f6be489d74a8eaf853bf9067fc71b476357ec6cb2e15393952445593a0583, --wake caller. It acquires the machine lease and runs tk done 3 with all four checks. Pending; leave active. Read completion before any landing/retry, then record log SHA/result. Review must remain bounded to README/check-template plus unchanged workflow contract; parent owns publication."
+  - at: 2026-12-12T21:21:08.313Z
+    commit: e2d7339b4098
+    text: "done: Advanced only the historical Copier parity pin to upstream 42fa008 and corrected release/Go-render docs. Preserved incoming dependencies, reusable workflow wiring and v0.2.26 caller. Local checks passed; hosted CI, seed publication and tagging remain parent-owned."
+  - at: 2026-12-12T21:21:08.313Z
+    commit: e2d7339b4098
+    text: "followup: report: Base e2d7339b40985dec802c3934fcbd19465b94989b. Machine-leased tk done ran bash -n check-template.sh, bash check-template.sh, git diff --check and tk validate. Script kept byte/executable parity, provenance refusals, exact OCI declaration equality and runtime/test assertions (SQLite restart and writes; worker work)."
+  - at: 2026-12-12T21:21:08.313Z
+    commit: e2d7339b4098
+    text: "followup: report: Verified exact renderer13339625f878ad3ad060bebca22fb185df502c92 is reachable from remote platform main1e1a398a07d70f75f4f9e536997a57dc11b2efd5. Compared all three upstream dependency files to the Copier commit, all byte-identical. Remote v0.2.27 absent when checked; no push, release, tag, caller, live, platform or sibling changes."
+  - at: 2026-12-12T21:21:08.313Z
+    commit: e2d7339b4098
+    text: "followup: report: PyYAML + bash -n on 13 run blocks; scratch workflow probe exercised real Go render and declaration, v7.4.0 action label parser and unchanged Python declaration assertion, and both seed tag flows with stubbed GH/Docker. API web-sqlite-openapi-none; web-app web-sqlite-openapi-vite; worker worker-none-none-none. Ordinary missing-doc and scheduled-job refusal passed; candidate render is provenance-free. Probe log SHA-256 00a1d8438c6198a297a21a0389a8e1ffabff834f2e86402c82e7d83b544d73a8."
+  - at: 2026-12-12T21:21:08.313Z
+    commit: e2d7339b4098
+    text: "followup: report: No CSV transport change: no exact-label mismatch for any supported seed in the local action parser probe. Keep the separate CSV3 + events proposal separate. Next: parent review/land, push exact candidate, wait for all three hosted Template legs and registry evidence by SHA before unused v0.2.27; both releases and seeds gate later caller tasks."
+  - at: 2026-12-12T21:24:47.632Z
+    commit: e2d7339b4098
+    text: "Final result: durable run 01M9P2339ER5XG64GX1NPA8411 exit 0 (191094 ms); all four checks passed, active -> done. Shared .tasks/logs/3-2.log SHA-256 1c3e1c8a53bd773df8b5f81dd19865e2a9d3080880f9f2743f2c6597ce5be1ff: all three passed markers, web-app 29/API 27/worker 23 tests with zero failures in both host and image builds, exact OCI equality, SQLite writes after restart, worker work done. No source changes after acceptance. Parent: request bounded review of README/check-template baseline and unchanged app/template/caller wiring before landing; then exact candidate push, all hosted legs and registry proof before v0.2.27. No hosted or registry success claimed."
+  - at: 2026-12-12T21:27:01.109Z
+    commit: e2d7339b4098
+    text: "Reviewer APPROVE candidate main publication: baseline42fa008 matches upstream dependency blobs, only README and baseline changed after approved merge, no check weakening/caller/workflow changes. Syntax/whitespace/tk validate and log hashes verified; remote fast-forward ready, renderer reachable, v0.2.27 absent. Parent land/push then exact hosted all3 legs and registry seed declaration/revision proof before tag; no full reviewer rerun."
+  - at: 2026-12-12T21:27:01.393Z
+    commit: e2d7339b4098
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-typescript/.dsa/01M9P1VPTXTPV0W53PF52NC3P6/task-3","branch":"dsa/01M9P1VPTXTPV0W53PF52NC3P6/task-3","base":"main","onto":"e2d7339b40985dec802c3934fcbd19465b94989b","start":"e2d7339b40985dec802c3934fcbd19465b94989b","tree":"c23df96eed1a13e3b3de92eb52e5d68f16a73267"}'

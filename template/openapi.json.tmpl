@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": {{ app_name | tojson }},
+    "title": [[ json .AppName ]],
     "version": "0.1.0",
-    "description": {{ description | tojson }}
+    "description": [[ json .Description ]]
   },
   "components": {
     "schemas": {
@@ -12,7 +12,7 @@
         "properties": {
           "message": {
             "type": "string",
-            "example": "hello from {{ app_name }}"
+            "example": "hello from [[ .AppName ]]"
           },
           "service": {
             "type": "string"
@@ -86,7 +86,7 @@
     "parameters": {}
   },
   "paths": {
-    {{ ('/api/hello' if frontend == 'vite' else '/') | tojson }}: {
+    [[ if eq .Frontend "vite" ]]"/api/hello"[[ else ]]"/"[[ end ]]: {
       "get": {
         "summary": "Say hello and name the caller",
         "responses": {

@@ -1,0 +1,2 @@
+// The entry point: [[ if eq .Kind "web" ]]an HTTP service (server.ts)[[ else ]]a background worker (worker.ts)[[ end ]].
+import "./[[ if eq .Kind "web" ]]server[[ else ]]worker[[ end ]].js";

@@ -1,0 +1,21 @@
+[
+  {"path": "migrations/001_events.sql", "answer": "database", "equals": "sqlite"},
+  {"path": "openapi.json.tmpl", "answer": "api", "equals": "openapi"},
+  {"path": "src/app.ts.tmpl", "answer": "kind", "equals": "web"},
+  {"path": "src/db.ts", "answer": "database", "equals": "sqlite"},
+  {"path": "src/openapi.ts", "answer": "api", "equals": "openapi"},
+  {"path": "src/server.ts.tmpl", "answer": "kind", "equals": "web"},
+  {"path": "src/worker.ts", "answer": "kind", "equals": "worker"},
+  {"path": "test/db.test.mjs", "answer": "database", "equals": "sqlite"},
+  {"path": "test/frontend.test.mjs", "answer": "frontend", "equals": "vite"},
+  {"path": "test/healthz.test.mjs", "answer": "kind", "equals": "web"},
+  {"path": "test/openapi.test.mjs", "answer": "api", "equals": "openapi"},
+  {"path": "test/worker.test.mjs", "answer": "kind", "equals": "worker"},
+  {"path": "web/.gitignore", "answer": "frontend", "equals": "vite"},
+  {"path": "web/index.html", "answer": "frontend", "equals": "vite"},
+  {"path": "web/main.ts", "answer": "frontend", "equals": "vite"},
+  {"path": "web/package-lock.json", "answer": "frontend", "equals": "vite"},
+  {"path": "web/package.json", "answer": "frontend", "equals": "vite"},
+  {"path": "web/tsconfig.json", "answer": "frontend", "equals": "vite"},
+  {"path": "web/vite.config.ts", "answer": "frontend", "equals": "vite"}
+]

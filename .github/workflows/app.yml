@@ -9,19 +9,18 @@ name: App
 # also states what it needs in one config label (platform.swhurl.com/declaration), from swhurl.yaml and the
 # events document it names; v2's image automation reads it with the manifest, and the template's own CI
 # asserts it for every app type.
-# The template's own Template workflow calls it with template: true: it renders the template with
-# Copier into ./app (as the platform's make app-repo does), checks and smoke-tests that, and publishes
-# nothing.
+# The Template workflow calls it with template: true to render into ./app with the platform Go
+# renderer, then checks and smoke-tests that app. Only template main publishes seeds and registry cache.
 
 on:
   workflow_call:
     inputs:
       template:
-        description: Render the Copier template into ./app and check that instead (publishes nothing)
+        description: Render the template into ./app and check that instead
         type: boolean
         default: false
-      answers:
-        description: "With template: Copier answers, space-separated key=value (for example kind=worker database=none api=none frontend=none)"
+      app-type:
+        description: "With template: app type from the platform stack catalogue (web-app, api or worker)"
         type: string
         default: ''
       checks-in-image:
@@ -109,13 +108,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The platform's own reader for the label an image states about itself, which every build carries.
-      # Pinned, so changing it is a template change.
-      - name: Checkout the platform's Go producer
+      # The template renderer and the producer of the label every image carries. Publish this
+      # platform revision before enabling the migrated Template workflow (see README).
+      - name: Checkout the platform CLI
         uses: actions/checkout@v7
         with:
           repository: samclement/swhurl-platform
-          ref: 4bc88efee006e24087e613c0ac3394bd5fbae05a
+          ref: 13339625f878ad3ad060bebca22fb185df502c92
           path: .swhurl-platform
           sparse-checkout: v2
           persist-credentials: false
@@ -131,30 +130,29 @@ jobs:
           go-version-file: ${{ runner.temp }}/swhurl-platform/v2/go.mod
           cache: false
 
-      - name: Build the declaration producer outside the app context
+      - name: Build the platform CLI outside the app context
         working-directory: ${{ runner.temp }}/swhurl-platform/v2
         env:
           GOTOOLCHAIN: local
           CGO_ENABLED: '0'
         run: go build -trimpath -o "$RUNNER_TEMP/swhurl-v2" ./cmd/swhurl-v2
 
-      - name: Setup uv (template only)
-        if: inputs.template
-        uses: astral-sh/setup-uv@v10.3.3
-        with:
-          enable-cache: false
-
       - name: Render the template (template only)
+        id: render
         if: inputs.template
         working-directory: .
         env:
-          ANSWERS: ${{ inputs.answers }}
+          APP_TYPE: ${{ inputs.app-type }}
         run: |
-          data=()
-          for answer in $ANSWERS; do data+=(--data "$answer"); done
-          uvx copier@9.18.2 copy --defaults --vcs-ref HEAD --data app_name=smoke-app "${data[@]}" . app
-          test -f app/.copier-answers.yml && test -f app/swhurl.yaml && grep -q '^# smoke-app$' app/README.md
-          cat app/swhurl.yaml
+          set -Eeuo pipefail
+          contract="$RUNNER_TEMP/swhurl-platform/v2/contract"
+          "$RUNNER_TEMP/swhurl-v2" app-template render --template template --contract "$contract/stacks.json" \
+            --stack typescript --type "$APP_TYPE" --app smoke-app --out app
+          "$RUNNER_TEMP/swhurl-v2" names --catalogue "$contract/names.json" --app-dir app
+          answers=$(jq -er --arg type "$APP_TYPE" '.types[$type].answers |
+            "kind=\(.kind) database=\(.database) api=\(.api) frontend=\(.frontend // "none")"' "$contract/stacks.json")
+          echo "answers=$answers" >> "$GITHUB_OUTPUT"
+          grep -qx '# smoke-app' app/README.md
 
       # What this image needs, for the platform's image automation: one config label from swhurl.yaml and the
       # events document it names, by the platform's own reader (checked out above). Both builds below carry
@@ -188,7 +186,7 @@ jobs:
       - name: Image name and tag
         id: meta
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
           TEMPLATE: ${{ inputs.template }}
         run: |
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
@@ -338,12 +336,11 @@ jobs:
           echo "smoke test passed ($kind${database:+, $database})"
 
       # Every app type asserts what its image states, before the seed publishes it: the label is on the image
-      # the smoke test ran, it is the document the source makes, and it says what the answers say. The job type
-      # states `job`, which v2 refuses: a job image is not an instance.
+      # the smoke test ran, it is the document the source makes, and it says what the answers say.
       - name: The image states its declaration (template only)
         if: inputs.template
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
           SOURCE_LABEL: ${{ steps.declaration.outputs.labels }}
         run: |
           set -Eeuo pipefail
@@ -380,8 +377,6 @@ jobs:
               assert base64.b64decode(documents['api'], validate=True) == Path('openapi.json').read_bytes()
           assert base64.b64decode(documents['events'], validate=True) == Path('asyncapi.yaml').read_bytes()
           flags = {'shout': {'type': 'boolean', 'description': 'Say hello in capitals', 'default': False, 'staging': True}}
-          if kind == 'job':
-              flags['fail-run'] = {'type': 'boolean', 'description': 'Make the example run fail, to see a failed run reported', 'default': False}
           assert base64.b64decode(documents['flags'], validate=True) == (json.dumps(flags, indent=2) + '\n').encode()
           print(f'declaration of {kind}: version 2, memory and document bytes passed')
           PY
@@ -390,7 +385,7 @@ jobs:
       - name: Publish the smoke-tested image as new apps' seed (template main)
         if: inputs.template && github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
         run: |
           set -Eeuo pipefail
           tag="$SEED_IMAGE:seed-$GITHUB_SHA-$(printf '%s' "$ANSWERS" | sed 's/[a-z]*=//g; s/ /-/g')"

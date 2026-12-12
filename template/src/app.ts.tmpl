@@ -1,18 +1,16 @@
-{%- set frontend_vite = frontend == 'vite' -%}
-{%- set prefix = '/api' if frontend_vite else '' -%}
-// The app's routes. src/server.ts listens with them{% if api == 'openapi' %}; src/openapi.ts writes their description to openapi.json{% endif %}.
-{%- if frontend_vite %}
+[[- $vite := eq .Frontend "vite" -]]
+[[- $prefix := ""]][[ if $vite ]][[ $prefix = "/api" ]][[ end -]]
+// The app's routes. src/server.ts listens with them; src/openapi.ts writes their description to openapi.json.
+[[- if $vite ]]
 // The browser frontend (web/, built into public/) is served at /; its calls come to /api/*.
-{%- endif %}
-import { OpenAPIHono{% if api == 'openapi' %}, createRoute, z{% endif %} } from "@hono/zod-openapi";
-{%- if frontend_vite %}
+[[- end ]]
+import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+[[- if $vite ]]
 import { serveStatic } from "@hono/node-server/serve-static";
-{%- endif %}
+[[- end ]]
 import { trace } from "@opentelemetry/api";
 import pino from "pino";
-{%- if database == 'sqlite' %}
 import { openDatabase } from "./db.js";
-{%- endif %}
 import { publish } from "./events.js";
 import { flags, flagsLoaded } from "./flags.js";
 import { type Caller, Unauthorized, identify, notify, service } from "./platform.js";
@@ -22,20 +20,16 @@ export const logger = pino({
 });
 
 const serviceName = process.env.OTEL_SERVICE_NAME ?? "swhurl-app";
-{%- if api == 'openapi' %}
 // Who this app is, as the platform names and describes it (SWHURL_APP; SWHURL_DESCRIPTION, from
 // swhurl.yaml), or as it was created off the platform: an image built for another app says the right thing.
 const identity = () => ({
-  name: process.env.SWHURL_APP || {{ app_name | tojson }},
-  description: process.env.SWHURL_DESCRIPTION || {{ description | tojson }},
+  name: process.env.SWHURL_APP || [[ json .AppName ]],
+  description: process.env.SWHURL_DESCRIPTION || [[ json .Description ]],
 });
-{%- endif %}
-{%- if database == 'sqlite' %}
 // DATABASE_PATH comes from the platform (a file on a volume that outlives the pod); app.db locally.
 export const db = openDatabase();
 const recordVisit = db.prepare("INSERT INTO events (kind, detail, at) VALUES ('visit', ?, ?)");
 const countVisits = db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'visit'");
-{%- endif %}
 
 export const app = new OpenAPIHono<{ Variables: { caller: Caller } }>();
 const traceId = (): string | null => trace.getActiveSpan()?.spanContext().traceId ?? null;
@@ -49,9 +43,7 @@ app.onError((error, c) => {
 // overrides have arrived (at most 5 s; src/flagstore.ts).
 app.get("/healthz", (c) => {
   if (!flagsLoaded()) return c.json({ ok: false, waiting: "feature flag overrides" }, 503);
-{%- if database == 'sqlite' %}
   db.prepare("SELECT 1").get(); // ready only when the database answers
-{%- endif %}
   return c.json({ ok: true });
 });
 
@@ -87,10 +79,10 @@ app.use(async (c, next) => {
   }, "request handled");
 });
 
-// An example of calling another app: GET {{ prefix }}/call/orders asks the app "orders" for its "/" and
+// An example of calling another app: GET [[ $prefix ]]/call/orders asks the app "orders" for its "/" and
 // returns what it said. It works once the platform grants this app the call (make app-calls).
 // onBehalfOf tells orders who is signed in here, so its "/" names this app and that person.
-app.get("{{ prefix }}/call/:name", async (c) => {
+app.get("[[ $prefix ]]/call/:name", async (c) => {
   const name = c.req.param("name");
   try {
     const reply = await service(name).fetch("/", { onBehalfOf: c.get("caller") });
@@ -100,20 +92,18 @@ app.get("{{ prefix }}/call/:name", async (c) => {
   }
 });
 
-// An example of notifying the team: POST {{ prefix }}/notify sends a message to the notification channel of
+// An example of notifying the team: POST [[ $prefix ]]/notify sends a message to the notification channel of
 // the team that owns this app, and says whether the platform accepted it.
-app.post("{{ prefix }}/notify", async (c) => {
+app.post("[[ $prefix ]]/notify", async (c) => {
   const caller = c.get("caller");
   const sent = await notify("Hello from the example route", { message: `Asked for by ${caller.id ?? "an anonymous caller"}.` });
   return c.json({ sent });
 });
 
-// The example route: says hello, names the caller{% if database == 'sqlite' %}, counts visits{% endif %} and publishes an event.
+// The example route: says hello, names the caller, counts visits and publishes an event.
 async function hello(caller: Caller) {
-{%- if database == 'sqlite' %}
   recordVisit.run("/", new Date().toISOString());
   const visits = Number((countVisits.get() as { n: number }).n);
-{%- endif %}
   // An example of publishing: "visited" is described in asyncapi.yaml, which is what lets other
   // apps find it and subscribe. Off the platform the payload is still checked, and nothing is sent.
   const published = "visited";
@@ -132,14 +122,11 @@ async function hello(caller: Caller) {
     message,
     service: serviceName,
     caller,
-{%- if database == 'sqlite' %}
     visits,
-{%- endif %}
     event: eventId ? { type: `${serviceName}.${published}`, id: eventId } : null,
     traceId: traceId(),
   };
 }
-{%- if api == 'openapi' %}
 
 // A described route: the schemas below are what the handler must return and what openapi.json says.
 // Add routes the same way and run `npm run openapi`; CI fails if openapi.json is out of date.
@@ -159,7 +146,7 @@ const Hello = z.object({
 app.openapi(
   createRoute({
     method: "get",
-    path: "{{ prefix ~ '/hello' if frontend_vite else '/' }}",
+    path: "[[ if $vite ]]/api/hello[[ else ]]/[[ end ]]",
     summary: "Say hello and name the caller",
     responses: { 200: { description: "A greeting", content: { "application/json": { schema: Hello } } } },
   }),
@@ -172,17 +159,13 @@ export const openapi = () => app.getOpenAPI31Document({
   info: { title: identity().name, version: "0.1.0", description: identity().description },
 });
 app.get("/openapi.json", (c) => c.json(openapi()));
-{%- else %}
-
-app.get("{{ prefix ~ '/hello' if frontend_vite else '/' }}", async (c) => c.json(await hello(c.get("caller"))));
-{%- endif %}
-{%- if frontend_vite %}
+[[- if $vite ]]
 
 // The feature flags as this request sees them, for the browser frontend (web/main.ts).
 app.get("/api/flags", (c) => c.json(flags));
 
 // The browser frontend, built by Vite+ into public/ (npm run build in web/; the image does it).
 app.use("/*", serveStatic({ root: "./public" }));
-{%- endif %}
+[[- end ]]
 
 app.notFound((c) => c.json({ error: "not found" }, 404));

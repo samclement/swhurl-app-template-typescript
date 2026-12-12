@@ -4,38 +4,38 @@
 # Identity: what the app is
 version: 1
 stack: typescript
-kind: {{ kind }}
+kind: [[ .Kind ]]
 # One line saying what the app does: the platform passes it to the app as SWHURL_DESCRIPTION
-description: {{ description | tojson }}
+description: [[ json .Description ]]
 
 # Needs: what the image needs to run
-{%- if kind == 'web' %}
+[[- if eq .Kind "web" ]]
 port: 8080
 healthPath: /healthz
-{%- endif %}
+[[- end ]]
 uid: 65532
 telemetry: otlp
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
 database: sqlite
-{%- endif %}
-{%- set listed_api = kind == 'web' and api == 'openapi' and frontend != 'vite' %}
+[[- end ]]
+[[- $listedAPI := and (eq .Kind "web") (eq .API "openapi") (ne .Frontend "vite") ]]
 
 # Offers: what other apps can use
-{%- if kind == 'web' and api == 'openapi' and frontend == 'vite' %}
+[[- if and (eq .Kind "web") (eq .API "openapi") (eq .Frontend "vite") ]]
 # Its API (/api/*) serves its own browser frontend, so it is not offered to other apps: openapi.json
 # stays in the repository to type its calls. Add provides.api and apiFile to offer it.
-{%- endif %}
-{%- if listed_api %}
+[[- end ]]
+[[- if $listedAPI ]]
 # Its API description (served, and kept in the repository) and its events. The platform reads both
 # files for every image; the events file says what the app publishes.
-{%- else %}
+[[- else ]]
 # Its events: the platform reads asyncapi.yaml for every image; it says what the app publishes.
-{%- endif %}
+[[- end ]]
 provides:
-{%- if listed_api %}
+[[- if $listedAPI ]]
   api: /openapi.json
   apiFile: openapi.json
-{%- endif %}
+[[- end ]]
   eventsFile: asyncapi.yaml
 # Feature flags: typed, with a value per environment; the build generates src/flags.ts from them.
 # https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#feature-flags
@@ -45,12 +45,6 @@ flags:
     description: Say hello in capitals
     default: false
     staging: true
-{%- if kind == 'job' %}
-  fail-run:
-    type: boolean
-    description: Make the example run fail, to see a failed run reported
-    default: false
-{%- endif %}
 
 # Grants are set on the platform, not here: the team, who can reach the app, the apps it calls, the
 # events it receives and its alerts (the console's New app form and app page, or make app-*).

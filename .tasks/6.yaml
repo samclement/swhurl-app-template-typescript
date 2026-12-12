@@ -1,0 +1,48 @@
+id: 6
+title: Pin generated TypeScript callers to the verified immutable workflow
+state: done
+scope:
+  - template/.github/workflows/container.yml
+  - check-template.sh
+  - README.md
+checks:
+  - bash -n check-template.sh
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T21:34:54.969Z
+    commit: f19ea8533fec
+    text: "Approved release-plan task2. Cross-repo gate satisfied: TypeScriptv0.2.27=f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e and Kotlinv0.2.26=ab963c6a36d1a2ba94e31038fa8955be76c168f3 remotely verified, exact hosted/registry seeds reviewer-approved. Pin generated reusable uses line to full TypeScript release SHA with v0.2.27 comment; inputs/permissions unchanged. Historical parity may normalize ONLY exact expected old/new caller line; all other byte/mode/declaration/runtime checks remain. Local full gates and workflow input compatibility proof before parent review/land/push; worker no publishing. New source SHA after landing needs all3 hosted legs and actual registry seed proof again; release SHA selects workflow, source SHA selects seeds. No live app creation/platform cutover/Python removal, no dependencies or adjacent CSV fix."
+  - at: 2026-12-12T21:37:30.383Z
+    commit: f19ea8533fec
+    text: "Checkpoint before heavy acceptance: base f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e, only approved caller line + exact scratch parity normalization + README changed. Remote v0.2.27 verified at exact release SHA; /tmp/swhurl-ts-task6.3gsgi4/probe.py and probe.log (SHA-256 f984566c3ccac977dfd2bd96ff80a1ee3a5abefec2cbd9d999191b864754f5b0) prove reusable input compatibility, pin-only caller change and parity refusal/drift cases. Next: durable request typescript-task6-f19ea85-full-gate runs machine-leased tk done 6 (all four checks); check durable completion before any retry, review or landing. Worker does not push or publish."
+  - at: 2026-12-12T21:38:07.244Z
+    commit: f19ea8533fec
+    text: "Durable acceptance registered: 01M9P31RFM5RR6YN2ECA6SNRND, request typescript-task6-f19ea85-full-gate, spec digest bea771bb7a243d905fdce748733918ad930fbf1bc9f041f341db418926107a50, machine lease granted, --wake caller. Read completion and tk check logs before any retry; leave changes/config untouched while it runs. Diff SHA-256 29ccf3fb46afcdef15e541d045a6fc509ffbd984178b1f1fc8f256c7100a7bfa."
+  - at: 2026-12-12T21:37:53.035Z
+    commit: f19ea8533fec
+    text: "done: Pinned generated Container callers to the released v0.2.27 commit SHA without changing inputs or permissions. Normalized only the asserted historical pin line for parity. Full local checks passed. Hosted Template jobs, registry seeds and first-run handoff for the final source remain unverified."
+  - at: 2026-12-12T21:37:53.035Z
+    commit: f19ea8533fec
+    text: "followup: report: Base and release f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e. Exact caller: samclement/swhurl-app-template-typescript/.github/workflows/app.yml@f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e # v0.2.27; with checks-in-image: true; contents: read and packages: write. Only the caller ref changed; no workflow source, dependencies, platform, publishing, live apps or CSV changes."
+  - at: 2026-12-12T21:37:53.035Z
+    commit: f19ea8533fec
+    text: "followup: report: python3 /tmp/swhurl-ts-task6.3gsgi4/probe.py passed: git ls-remote verified v0.2.27 at the exact full SHA; git show by SHA and tag returned identical app.yml (SHA-256 7ce643178c6dd6e16e10eed405b6e458d7c768a22826396e9fe13eec2f9e3bbb). PyYAML verified workflow_call accepts the boolean input with no unmet requirements and template defaults false. The parity probe verified exact-only normalization, rejection of stale/wrong/duplicate/misindented lines, preserved modes and detection of unrelated permissions drift."
+  - at: 2026-12-12T21:37:53.035Z
+    commit: f19ea8533fec
+    text: "followup: report: Machine-leased durable request typescript-task6-f19ea85-full-gate ran tk done 6: bash -n check-template.sh, bash check-template.sh, git diff --check, tk validate all passed. Full log: /tmp/swhurl-ts-task6.3gsgi4/full-gate.log. Script retained real three-type render/byte and executable parity, refusal/provenance, platform declaration, npm install/check/build/test, exact image labels and runtime smoke checks (including SQLite restart and worker progress)."
+  - at: 2026-12-12T21:37:53.035Z
+    commit: f19ea8533fec
+    text: "followup: report: Leave uncommitted for parent review, land and push. The released SHA selects the reusable workflow only. The exact new source SHA selects seeds via _commit; parent must verify all three hosted Template legs and all matching registry seeds with exact declaration and source revision labels before cutover, then verify creator metadata/seed handoff. No live verification was performed."
+  - at: 2026-12-12T21:40:36.051Z
+    commit: f19ea8533fec
+    text: "Final gate evidence for review: durable run 01M9P31RFM5RR6YN2ECA6SNRND exit 0 in 130004ms. Repository task-store .tasks/logs/6-2.log (SHA-256 1eb5801c07378943479cae5a47ff07472368397a04d63120704b7990d1197b3d) ends in pass for all three real app types; /tmp/swhurl-ts-task6.3gsgi4/full-gate.log (SHA-256 c53ddea4e6c765d969e4749db763a0cd6b1d8037ddb3edfb8701e3b79f268d8e) shows all four gates passed and task done. Uncommitted diff remains at checkpoint hash 29ccf3fb46afcdef15e541d045a6fc509ffbd984178b1f1fc8f256c7100a7bfa."
+  - at: 2026-12-12T21:42:41.197Z
+    commit: f19ea8533fec
+    text: "Reviewer APPROVE merge/push: only caller pin changed inputs/permissions retained, both release tags confirmed, workflow input compatible, exact-one-line normalization and byte/mode/refusal probes verified. Syntax/whitespace/tk validate passed and diff/log hashes matched; full suite not rerun. Exact final source still requires all3 hosted legs and registry seed proof; no live/creator/cutover verification."
+  - at: 2026-12-12T21:42:41.830Z
+    commit: f19ea8533fec
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-typescript/.dsa/01M9P2WVJKVGZYW9BJPDP23YS4/typescript-task-6","branch":"dsa/01M9P2WVJKVGZYW9BJPDP23YS4/typescript-task-6","base":"main","onto":"f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e","start":"f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e","tree":"e1f2212fec6b94249f8bcfc188d480144aa5a88d"}'

@@ -14,7 +14,7 @@ pi-durable-subagents hold machine -- bash check-template.sh
 The check needs Git, Go and the platform module's cached dependencies, uvx, Node 24/npm, jq,
 Python 3 and a local Podman engine (`CONTAINER_ENGINE=docker` selects Docker). It renders the three
 app types from the working tree, validates platform names and declarations, and compares each to
-Copier 9.18.2 at the last pre-migration source commit, `c7f01890f98bbae13f08ebb0a7cac6e279028067`.
+Copier 9.18.2 at the merged upstream Copier commit, `42fa00845f89382bc0f603228ed2e502385a9456`.
 It compares files and executable paths, omitting only the baseline's `.copier-answers.yml`, then
 installs locked dependencies, checks, builds, tests and smoke-tests each generated app. No GitHub
 Actions runs, registry writes or app creation are involved.
@@ -32,19 +32,15 @@ with `[[` and `]]`); other files are literal. All paths are literal. The root
 [`template-manifest.json`](template/template-manifest.json) lists exact source files included only
 when a catalogue answer matches, such as the files under `web/` when `frontend` is `vite`.
 
+| App type | `kind` | `database` | `api` | `frontend` |
+| --- | --- | --- | --- | --- |
+| `api` | `web` | `sqlite` | `openapi` | `none` |
+| `web-app` | `web` | `sqlite` | `openapi` | `vite` |
+| `worker` | `worker` | `none` | `none` | `none` |
+
 | Answer | What it adds |
 | --- | --- |
-| `kind` | `web`: an HTTP service on [Hono](https://hono.dev), port 8080, with `GET /healthz` (routes in `src/app.ts`, started by `src/server.ts`). `worker`: a background process with no web address that does one unit of work every `WORK_INTERVAL_MS` (default a minute; `src/worker.ts`). |
-| `database` | `api` | `frontend` |
-| --- | --- | --- | --- | --- |
-| API (the defaults) | `web` | `sqlite` | `openapi` | `none` |
-| Web app | `web` | `sqlite` | `openapi` | `vite` |
-| Worker | `worker` | `none` | `none` | `none` |
-| Scheduled job | `job` | `none` | `none` | `none` |
-
-| Question | What it adds |
-| --- | --- |
-| `kind` | `web`: an HTTP service on [Hono](https://hono.dev), port 8080, with `GET /healthz` (routes in `src/app.ts`, started by `src/server.ts`). `worker`: a background process with no web address that does one unit of work every `WORK_INTERVAL_MS` (default a minute; `src/worker.ts`); the platform makes it private. `job`: one run on the platform's schedule that does its work and exits (`src/job.ts`) |
+| `kind` | `web`: an HTTP service on [Hono](https://hono.dev), port 8080, with `GET /healthz` (routes in `src/app.ts`, started by `src/server.ts`). `worker`: a private background process with no web address that does one unit of work every `WORK_INTERVAL_MS` (default a minute; `src/worker.ts`). |
 | `database` | A SQLite database at `DATABASE_PATH`, on a volume the platform keeps and backs up nightly (`src/db.ts`), with migrations in `migrations/NNN_name.sql` applied once each at startup. Uses Node's built-in `node:sqlite` (no native module; Node still marks it experimental, and the image silences that one warning). The web example counts visits |
 | `api` | The example route is written with `@hono/zod-openapi`, and `openapi.json` is generated from the routes (`npm run openapi`), committed, served at `/openapi.json` and named in `swhurl.yaml` (`provides.api`, `provides.apiFile`), so the platform can show other apps what they can call. A test fails while the file and the routes disagree |
 | `frontend` | A browser page in `web/`, built with Vite+ and served at `/`; the API moves under `/api/*` and is not offered to other apps |
@@ -81,11 +77,10 @@ Sign-in happens before requests reach the app; it can read the user from `X-Auth
 
 ## Local development
 
-Render an app first (`template/` holds Jinja files, so it does not build as it is), then in it:
+[Render an app first](#render-and-check-locally), then run these commands in its output directory:
 
 ```bash
-uvx copier copy --vcs-ref HEAD --data app_name=try-it . /tmp/try-it && cd /tmp/try-it
-npm install
+npm ci
 npm run dev                             # the SDK stays off locally (the image turns it on)
 curl http://localhost:8080/healthz      # web
 npm run check                           # type-check without writing JavaScript
@@ -134,10 +129,10 @@ and copies a matching seed to `<app>:0-<sha>` on the app's first push run. The p
 app's own `<run>-<sha>` build, whose revision label names the app commit rather than the template
 commit. Missing seeds do not stop that build. Template main keeps seeds for 30 days.
 
-**Publication and production cutover are pending operator approval.** Publish the exact platform
-renderer commit first; Template CI cannot fetch it while it is local only. Then validate and release
-the matching reusable workflow at an immutable tag. The generated caller still uses its existing
-released `v0.2.26` pin for offline parity; advance it to the verified release in a separate approved
-change. Before advancing the platform catalogue, verify the final template SHA, its three matching
-seed tags and the creator's first-run metadata handoff. Neither this local check nor the current
-caller pin verifies that publication sequence.
+The renderer revision above is reachable from the platform's `main`. Before tagging a reusable
+workflow release, verify that all three hosted Template jobs pass on the exact candidate commit and
+that the registry contains its three matching seed images with the expected declaration and revision
+labels. Tag only that verified commit. The generated caller still uses the released `v0.2.26` pin;
+advance it in a separate reviewed change after the workflow releases and seed proofs. Before
+advancing the platform catalogue, verify the final template SHA, its matching seeds and the creator's
+first-run metadata handoff. The local check does not verify these publication or cutover gates.

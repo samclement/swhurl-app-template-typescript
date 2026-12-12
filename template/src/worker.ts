@@ -1,9 +1,6 @@
 import { trace } from "@opentelemetry/api";
 import pino from "pino";
 import { closeEvents, declaredSubscriptions, publish, subscribe } from "./events.js";
-{%- if database == 'sqlite' %}
-import { openDatabase } from "./db.js";
-{%- endif %}
 import { flags, watchFlags } from "./flags.js";
 
 // A background worker: no web address. It does one unit of work every WORK_INTERVAL_MS
@@ -15,18 +12,10 @@ const logger = pino({
 const serviceName = process.env.OTEL_SERVICE_NAME ?? "swhurl-app";
 const intervalMs = Number.parseInt(process.env.WORK_INTERVAL_MS ?? "60000", 10);
 const tracer = trace.getTracer(serviceName);
-{%- if database == 'sqlite' %}
-// DATABASE_PATH comes from the platform (a file on a volume that outlives the pod); app.db locally.
-const db = openDatabase();
-const recordRun = db.prepare("INSERT INTO events (kind, detail, at) VALUES ('run', ?, ?)");
-{%- endif %}
 
 async function work(): Promise<void> {
   await tracer.startActiveSpan("work", async (span) => {
     try {
-{%- if database == 'sqlite' %}
-      recordRun.run(serviceName, new Date().toISOString());
-{%- endif %}
       // An example of publishing: "worked" is described in asyncapi.yaml, which is what lets other
       // apps find it and subscribe. Off the platform the payload is still checked, and nothing is sent.
       await publish("worked", { at: new Date().toISOString() });
@@ -55,9 +44,6 @@ logger.info({ service: serviceName, interval_ms: intervalMs }, "worker started")
 // swhurl.yaml). Each is handled inside the publisher's trace; throw to receive it again.
 for (const name of declaredSubscriptions()) {
   subscribe(name, (event) => {
-{%- if database == 'sqlite' %}
-    db.prepare("INSERT INTO events (kind, detail, at) VALUES ('received', ?, ?)").run(event.type, event.time);
-{%- endif %}
     logger.info({ event_type: event.type, event_id: event.id, source: event.source,
       trace_id: trace.getActiveSpan()?.spanContext().traceId ?? null }, "event received");
   }, (error) => logger.warn({ err: error, subscription: name }, "not receiving yet; trying again"));
@@ -66,9 +52,6 @@ for (const name of declaredSubscriptions()) {
 // Kubernetes sends SIGTERM before stopping the pod.
 process.on("SIGTERM", () => {
   clearInterval(timer);
-{%- if database == 'sqlite' %}
-  db.close();
-{%- endif %}
   logger.info("worker stopping");
   void closeEvents().finally(() => process.exit(0));
 });

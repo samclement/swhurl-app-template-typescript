@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { trace } from "@opentelemetry/api";
-import { app, {% if database == 'sqlite' %}db, {% endif %}logger } from "./app.js";
+import { app, db, logger } from "./app.js";
 import { closeEvents, declaredSubscriptions, subscribe } from "./events.js";
 import { watchFlags } from "./flags.js";
 
@@ -28,9 +28,7 @@ for (const name of declaredSubscriptions()) {
 // Kubernetes sends SIGTERM before stopping the pod: finish open requests, then exit.
 process.on("SIGTERM", () => {
   server.close(() => {
-{%- if database == 'sqlite' %}
     db.close();
-{%- endif %}
     void closeEvents().finally(() => process.exit(0));
   });
 });

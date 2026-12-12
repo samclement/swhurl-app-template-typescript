@@ -1,27 +1,41 @@
 # swhurl app template (TypeScript)
 
-A minimal TypeScript HTTP service that runs on the [swhurl platform](https://github.com/samclement/swhurl-platform) as it is: OpenTelemetry traces and metrics, JSON logs, a health endpoint and an image published to GHCR on every push. Use it as a GitHub template for a new app.
+A TypeScript app template for the [swhurl platform](https://github.com/samclement/swhurl-platform): a web app, an API or a background worker with OpenTelemetry traces and metrics, JSON logs and a checked container image.
 
-## Start a new app
+## Render and check locally
 
-In the platform console, **New app** → stack **typescript**, or from a checkout of the [platform](https://github.com/samclement/swhurl-platform):
+Point `SWHURL_PLATFORM_DIR` at a local platform checkout containing the approved renderer revision
+(`13339625f878ad3ad060bebca22fb185df502c92`). From this repository run:
 
 ```bash
-make app-repo NAME=<app> ANSWERS="kind=web database=sqlite"   # creates samclement/<app>, waits for its first image,
-                                                               # prints the make app-new line that adds it to staging
+pi-durable-subagents hold machine -- bash check-template.sh
 ```
 
-Either way you get the public repository `samclement/<app>` and, once its pull request is merged, a staging instance ([start a new app](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#start-a-new-app)). From then on every push to `main` reaches staging on its own: the workflow publishes `<run>-<sha>`, the platform's image automation commits the new tag and digest to the staging instance, and Flux deploys it. Promote to production from the console (**Promote to production**) or with `make app-promote`.
+The check needs Git, Go and the platform module's cached dependencies, uvx, Node 24/npm, jq,
+Python 3 and a local Podman engine (`CONTAINER_ENGINE=docker` selects Docker). It renders the three
+app types from the working tree, validates platform names and declarations, and compares each to
+Copier 9.18.2 at the last pre-migration source commit, `c7f01890f98bbae13f08ebb0a7cac6e279028067`.
+It compares files and executable paths, omitting only the baseline's `.copier-answers.yml`, then
+installs locked dependencies, checks, builds, tests and smoke-tests each generated app. No GitHub
+Actions runs, registry writes or app creation are involved.
 
-**A new app starts on a seed image.** Each app type's answers are built, smoke-tested and published on `main` as `ghcr.io/samclement/swhurl-app-template-typescript:seed-<template commit>-<kind>-<database>-<api>-<frontend>`. A new app's first run's `seed` job copies the one for its own answers and revision to `<app>:0-<sha>`, in seconds, so the platform deploys the app without waiting for the build. The image does not depend on the app's name: the platform gives it its name and description at runtime (`SWHURL_APP`, `SWHURL_DESCRIPTION`), and its API description serves them. The same run's build publishes `1-<sha>`, which the platform deploys next. Template revisions older than 30 days (seeds are deleted then) have no seed: the build is the first image.
-
-The cluster pulls images anonymously, so the package must be public. A package published from a public repository has been public so far (checked 30 September 2026); if the pod reports an image pull error, open the repository's package (**Packages** on the right) → **Package settings** → **Change visibility** → Public.
+For a render without the build checks, use the [platform renderer instructions](https://github.com/samclement/swhurl-platform/blob/main/docs/iteration-2-plan.md#37-local-go-app-template-contract)
+with this repository's `template/` directory and `--stack typescript --type web-app|api|worker`
+(choose one type). The renderer takes a name and optional description and writes to a fresh path.
 
 ## How this repository is laid out
 
-This is a [Copier](https://copier.readthedocs.io/) template: `template/` is the app, and [`copier.yml`](copier.yml) asks for its name, description and features. The features come in four fixed sets, the platform's [app types](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#app-types); the last question's validator refuses any other set:
+The [platform catalogue](https://github.com/samclement/swhurl-platform/blob/main/v2/contract/stacks.json)
+selects the feature answers for `web-app`, `api` and `worker`; scheduled jobs are not a supported
+platform type. Under [`template/`](template/), only `.tmpl` bodies are rendered (Go `text/template`
+with `[[` and `]]`); other files are literal. All paths are literal. The root
+[`template-manifest.json`](template/template-manifest.json) lists exact source files included only
+when a catalogue answer matches, such as the files under `web/` when `frontend` is `vite`.
 
-| Type | `kind` | `database` | `api` | `frontend` |
+| Answer | What it adds |
+| --- | --- |
+| `kind` | `web`: an HTTP service on [Hono](https://hono.dev), port 8080, with `GET /healthz` (routes in `src/app.ts`, started by `src/server.ts`). `worker`: a background process with no web address that does one unit of work every `WORK_INTERVAL_MS` (default a minute; `src/worker.ts`). |
+| `database` | `api` | `frontend` |
 | --- | --- | --- | --- | --- |
 | API (the defaults) | `web` | `sqlite` | `openapi` | `none` |
 | Web app | `web` | `sqlite` | `openapi` | `vite` |
@@ -37,13 +51,13 @@ This is a [Copier](https://copier.readthedocs.io/) template: `template/` is the 
 
 Every app also has `asyncapi.yaml`, describing the events it publishes ([AsyncAPI 3](https://www.asyncapi.com/docs)) with an example event (`visited` for web, `worked` otherwise), named in `swhurl.yaml` (`provides.eventsFile`): `publish()` refuses an event that is not in the file or a payload that does not fit its schema. An app that publishes nothing keeps the file with no channels. Every app also declares the example feature flag `shout`.
 
-Files and lines that depend on an answer are Jinja: a file named `{% if kind == 'web' %}server.ts{% endif %}` exists only for that answer, and `*.jinja` files are rendered. `swhurl.yaml` follows the answers, so the platform gives a worker no route and a database app its volume. Each app keeps `.copier-answers.yml`, so later template changes can reach it with `copier update`. By hand: `uvx copier copy --data app_name=<app> --data kind=worker gh:samclement/swhurl-app-template-typescript <dir>` (`database` and `api` default to the kind's). The Template workflow builds each type. A new type, or a changed one, is a line in that matrix, in the validator's list and in the platform's `APP_TYPES`; a changed type keeps its old set in the validator until no app records it.
-
-Shared by every app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The **Template** workflow renders the template once per app type and runs `app.yml` on each result for every pull request, so a change here is proven on fresh apps before it reaches any.
+Shared by every app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml),
+the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json).
+The **Template** workflow renders once per app type and runs `app.yml` on each result.
 
 ## The contract with the platform
 
-[`swhurl.yaml`](template/swhurl.yaml.jinja) tells the platform what this app is, what its image needs and what it offers, under one comment per kind: its identity (`version`, `stack`, `kind`); its needs (port, health path, user, telemetry and, when used, a database and secret names); its offers (its API and events documents, feature flags). Keep it true when you change any of these; each field's kind is listed in the platform's [apps guide](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#swhurlyaml). What the platform allows the app (its grants: team, who can reach it, the apps it calls, the events it receives, alerts) is never in it: it is set on the platform.
+[`swhurl.yaml`](template/swhurl.yaml.tmpl) tells the platform what this app is, what its image needs and what it offers, under one comment per kind: its identity (`version`, `stack`, `kind`); its needs (port, health path, user, telemetry and, when used, a database and secret names); its offers (its API and events documents, feature flags). Keep it true when you change any of these; each field's kind is listed in the platform's [apps guide](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#swhurlyaml). What the platform allows the app (its grants: team, who can reach it, the apps it calls, the events it receives, alerts) is never in it: it is set on the platform.
 
 What the image provides (keep these true, and update `swhurl.yaml` with them):
 
@@ -86,11 +100,11 @@ The shared workflow checks each PR and requires those checks for every published
 
 CI then smoke-tests the image the way the cluster runs it (read-only root filesystem, only `/tmp` writable, and `/data` with a database), read from the app's `swhurl.yaml`: a web app must answer its health path within 120 s (the platform's start-up allowance) and then `/`, and every app must stay up. SQLite images must apply migrations, write events, then preserve those rows and write again after a container restart using the same data directory. Only `main` pushes the image.
 
-The generated Container workflow sets `checks-in-image: true` and selects `checked-runtime` explicitly. Existing apps adopt the Dockerfile and this input together through a reviewed Copier update. Updating only the shared workflow version keeps the older runner checks by default. Enabling the input with an older Dockerfile fails because its required target is absent. `npm run check` remains available for local type-checking without emitting JavaScript.
+The generated Container workflow sets `checks-in-image: true` and selects `checked-runtime` explicitly. For existing apps, update the Dockerfile and this input together in a reviewed change. Updating only the shared workflow version keeps the older runner checks by default. Enabling the input with an older Dockerfile fails because its required target is absent. `npm run check` remains available for local type-checking without emitting JavaScript.
 
 The run that publishes an image builds, tests and smoke-tests it itself, so the tag and the image's `org.opencontainers.image.revision` label name the same commit; a PR image is never republished, and the generated caller grants only `contents: read` and `packages: write`.
 
-The workflow builds the platform's Go declaration producer from an immutable platform revision, using that module's pinned Go version and dependency checksums. Its source and binary stay outside the app's Docker context. `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. Template CI checks the image's version-2 declaration, minimum memory and exact API/events/flags document bytes. uv/Python remains for template-only Copier rendering, and the runner's Python standard library for smoke-test assertions; ordinary app declaration production needs neither uv nor PyYAML.
+The workflow builds the platform's Go declaration producer from an immutable platform revision, using that module's pinned Go version and dependency checksums. Its source and binary stay outside the app's Docker context. `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. Template CI checks the image's version-2 declaration, minimum memory and exact API/events/flags document bytes. Template CI uses Go to render and the runner's Python standard library for smoke-test assertions. The local parity check uses Copier only to render the historical baseline.
 
 [Renovate](https://docs.renovatebot.com/) opens the update pull requests. `renovate.json` extends the template's shared [`renovate-preset.json`](https://github.com/samclement/swhurl-app-template-typescript/blob/main/renovate-preset.json), so rule changes there reach every app:
 
@@ -104,10 +118,26 @@ The workflow builds the platform's Go declaration producer from an immutable pla
 
 Renovate runs here because the Renovate GitHub App is installed for all repositories with a config file required; a new app repository is picked up on its next run, with no onboarding pull request. The Dependency Dashboard issue lists pending updates.
 
-## Template updates
+## Seed metadata and publication gate
 
-The platform catalogue pins a tested template commit. Releases have immutable version tags, which Copier records in `.copier-answers.yml` even when copying by commit. Renovate's Copier manager proposes complete template updates from these tags, using the saved answers and preserving independent app edits. Copier PRs always require manual review; resolve any conflict markers before merging. The Container workflow runs app checks on the PR and publishes only after a main merge.
+The renderer does not know where the source came from and writes no `.copier-answers.yml`. At cutover,
+the platform creator must verify the acquired source against the pinned full commit SHA, render from
+that source, and exclusively create `.copier-answers.yml` before snapshotting or creating the app
+repository. Its five unquoted scalars are `_commit`, `kind`, `database`, `api` and `frontend` (default
+`none`), with answers from the same validated catalogue selection as the render. A failed render or
+metadata write stops creation. This is seed lookup metadata, not a Copier update contract. The local
+check tests the file contract in a separate scratch fixture using the verified Copier baseline commit;
+it never attributes uncommitted render output to that commit.
 
-For existing apps with a commit hash in their answers file, bootstrap to a released tag with `uvx copier@9.18.2 update --skip-answered --defaults --vcs-ref v0.1.0` on a clean branch and review the diff. Commit it and open a PR; do not edit `_commit` by hand. No template credential or scheduled updater is needed.
+The seed job looks for `ghcr.io/samclement/swhurl-app-template-typescript:seed-<template commit>-<kind>-<database>-<api>-<frontend>`
+and copies a matching seed to `<app>:0-<sha>` on the app's first push run. The platform waits for the
+app's own `<run>-<sha>` build, whose revision label names the app commit rather than the template
+commit. Missing seeds do not stop that build. Template main keeps seeds for 30 days.
 
-A template release can reuse the current Container workflow tag when its checks have not changed. Workflow upgrades still arrive as reviewed version updates. Renovate needs permission to update workflow files when a template release changes that pin; the installed GitHub App already writes workflow updates here.
+**Publication and production cutover are pending operator approval.** Publish the exact platform
+renderer commit first; Template CI cannot fetch it while it is local only. Then validate and release
+the matching reusable workflow at an immutable tag. The generated caller still uses its existing
+released `v0.2.26` pin for offline parity; advance it to the verified release in a separate approved
+change. Before advancing the platform catalogue, verify the final template SHA, its three matching
+seed tags and the creator's first-run metadata handoff. Neither this local check nor the current
+caller pin verifies that publication sequence.

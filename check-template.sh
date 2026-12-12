@@ -6,8 +6,8 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 platform=${SWHURL_PLATFORM_DIR:-/home/sam/ghq/github.com/samclement/swhurl-platform}
 engine=${CONTAINER_ENGINE:-podman}
 renderer=13339625f878ad3ad060bebca22fb185df502c92
-# Last pre-migration source, including the dependency update since the published v0.2.26.
-baseline=c7f01890f98bbae13f08ebb0a7cac6e279028067
+# Upstream Copier source merged into the Go template, including its dependency updates.
+baseline=42fa00845f89382bc0f603228ed2e502385a9456
 app=contract-check
 description='App "example" & <docs>'
 work=$(mktemp -d)

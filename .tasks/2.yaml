@@ -1,0 +1,59 @@
+id: 2
+title: Migrate TypeScript app templates to the approved Go renderer
+state: done
+scope:
+  - .gitignore
+  - copier.yml
+  - template/**
+  - .github/**
+  - README.md
+  - check-template.sh
+checks:
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T14:27:43.520Z
+    commit: c7f01890f98b
+    text: "Approved migration task 1 of five-task plan. Conductor gate: platform renderer task228 corrected by229 landed at 13339625f878ad3ad060bebca22fb185df502c92, reviewer APPROVE. Read platform tk show229 for exact local CLI/manifest contract and verification chain; canonical docs/iteration-2-plan.md#37-local-go-app-template-contract. Use local platform checkout /home/sam/ghq/github.com/samclement/swhurl-platform for offline renderer. Author check-template.sh as the executable verification entrypoint: render web-app/api/worker, validate names/declarations, compare against pinned Copier generated baselines allowing only intentional metadata differences, run generated dependency installs/build/tests/image builds and smoke checks without publishing. Preserve seed-image lookup metadata and platform workflow contracts. Every claimed gate must run; stop on failures, do not weaken checks. The renderer revision is not yet published: no push, placeholder/fallback or claim CI can fetch it. Report exact publication bootstrap requirements. Preserve unrelated work. Include approved .dsa/ ignore line in worker .gitignore for landing, but parent main has same uncommitted setup edit: flag if tk land requires operator intervention; do not stash/reset/commit main edits. No new dependencies, live app creation, pushes or deployment. Ask reviewer via parent for bounded scope amendments; material design/publication choices remain operator decisions."
+  - at: 2026-12-12T14:31:37.167Z
+    commit: c7f01890f98b
+    text: "Reviewer APPROVE shared provenance/bootstrap contract (§37): keep pure renderer unchanged. Creator/local verification now and production at later cutover exclusively creates .copier-answers.yml after render. Unquoted _commit is verified full SHA of acquired source; kind/database/api/frontend (frontend default none) from SAME validated catalogue selection, never a second answer table. Test every seed key and collision refusal. Invalid input/write failure stops before snapshot or GitHub repo creation. Keep existing released generated-caller pins offline until operator-approved publication: release renderer, matching reusable workflow, then advance caller pins. Verify final template SHAs and seed images before production cutover. No placeholders/fallbacks, publication or remote CI claims. Reviewer ran no tests."
+  - at: 2026-12-12T14:37:38.653Z
+    commit: c7f01890f98b
+    text: "Reviewer APPROVE truthful fixture separation: acquire actual pinned Copier commit in scratch, verify HEAD equals full pin; fresh destination exclusively writes provenance from that SHA and same validated catalogue answers. Assert all five keys (commit+kind/database/api/frontend), collision refusal preserves bytes, failures before snapshot/repo creation. Dirty candidate renders stay metadata-free and prove parity/runtime only, never candidate provenance or CI. Cutover stays open: operator-approved renderer -> reusable workflow -> caller pins publication; verify final pins through production acquisition/render/write/snapshot and first-run seed lookup/copy matching published SHA/answer slug. Reviewer ran no tests/live checks."
+  - at: 2026-12-12T14:45:29.924Z
+    commit: c7f01890f98b
+    text: "released: First implementation run reached cumulative workflow token budget; edits retained. One conductor retry in the same worktree; do not duplicate existing durable checks."
+  - at: 2026-12-12T14:45:30.350Z
+    commit: c7f01890f98b
+    text: Conductor retry 1 uses existing worktree/branch from 01M9NAEFT54996FAQHXS00850A/task-2, original base main c7f01890f98b. Read current durable command state once before starting more checks; never duplicate active work. Kotlin encountered exact OCI declaration-label transport mismatch after Gradle pass; separate reviewer assesses bounded local handoff diagnosis, byte-equality must remain unchanged.
+  - at: 2026-12-12T14:48:12.703Z
+    commit: c7f01890f98b
+    text: "Retry checkpoint (c7f01890f98b): only prior TypeScript check 01M9NB49VB83MSJWTW5YFCFQ0X was stopped; prior tk done run 01M9NBAND9QG5RXPZKDXFANNJX finished exit 1 (ready transition refusal); its recorded script attempt passed web-app parity/provenance/declaration, npm checks/29 tests plus runtime-build checks and exact OCI label gate, then GET /api/hello returned 500/SQLITE_READONLY after restart (.tasks/logs/2-1.log SHA-256 9d0043c9201561b2ee209c0b383b8d0ea15070c8bd35b1681e9f3e6f2d9ac3a3). Fixed only local SQLite observer to read a copy of the stopped data directory (as existing workflow does), not production templates or gates. Targeted WAL probe proved a direct read-only connection creates -shm/-wal, scratch snapshot preserves source file hashes, missing post-restart write is rejected, and actual additional write passes. bash -n check-template.sh, git diff --check, tk validate passed. Reviewer approves bounded OCI transport diagnosis only if encountered (preserve producer/inspected byte evidence, regression, equality unchanged; semantic mismatch needs operator). Next: one durable machine-leased tk done run, which runs the final script and all checks; do not duplicate."
+  - at: 2026-12-12T14:48:24.505Z
+    commit: c7f01890f98b
+    text: "Final acceptance registered as durable run 01M9NBKN2Z3GRCZMBYCN7HSPVM (request typescript-2-final-after-sqlite-observer-fix, --wake caller): acquires exclusive machine lease, then runs tk done 2 with all three checks. Leave active for that run; completion/result is pending. Do not start another build while it runs."
+  - at: 2026-12-12T14:48:13.537Z
+    commit: c7f01890f98b
+    text: "done: Migrated TypeScript web-app, API and worker from Copier to the approved Go renderer. Catalogue-derived selection, parity, provenance fixture, declarations, builds and runtime smoke are gated by check-template.sh. No production cutover or hosted checks."
+  - at: 2026-12-12T14:48:13.537Z
+    commit: c7f01890f98b
+    text: "followup: report: Removed Copier/Jinja/update scaffolding and the unsupported scheduled-job variant; preserved generated caller and seed lookup, plus the three supported apps byte-for-byte against verified c7f01890f98b (except creator-owned metadata)."
+  - at: 2026-12-12T14:48:13.537Z
+    commit: c7f01890f98b
+    text: "followup: report: Acceptance: machine-leased tk done 2 runs bash check-template.sh, git diff --check and tk validate. The local script validates all three names/declarations, historical parity, five-key scratch provenance and refusal paths, npm install/type-check/build/tests, checked-runtime image and exact declaration-label match, health/routes and SQLite write-after-restart persistence or worker activity. bash -n check-template.sh and targeted WAL isolation probe also passed."
+  - at: 2026-12-12T14:48:13.537Z
+    commit: c7f01890f98b
+    text: "followup: report: Publication unverified and operator gated: publish platform 13339625f878ad3ad060bebca22fb185df502c92; validate/release matching reusable workflow; advance pinned v0.2.26 callers; verify exact published template SHA, matching seeds and production creator acquisition/render/exclusive metadata/snapshot/seed lookup and copy before catalogue cutover. Main checkout has unrelated dirty .gitignore; leave it intact and let parent handle landing."
+  - at: 2026-12-12T14:51:03.030Z
+    commit: c7f01890f98b
+    text: "Final result: run 01M9NBKN2Z3GRCZMBYCN7HSPVM acquired machine lease and exited 0 (146064 ms); bash check-template.sh, git diff --check, tk validate all passed and tk 2 transitioned active -> done. .tasks/logs/2-1.log SHA-256 e9584799a85230f0b2907d011f86e1ca96db2b67eb680038349cafb372445ecd records web-app 29, API 27 and worker 23 npm tests with zero failures plus all three explicit passed markers. Exact OCI declaration-label transport passed without any change; no Kotlin workaround applied. Web-app/API verified SQLite writes after restart, worker logged work done. Uncommitted changes remain for parent review; no publishing, hosted CI, app creation or production seed handoff verified; no sibling or main edits."
+  - at: 2026-12-12T14:53:46.120Z
+    commit: c7f01890f98b
+    text: "Reviewer APPROVE code: no issues, supported app types retained, fixture separated, released caller pin preserved, SQLite smoke still requires new write and OCI equality exact. Reviewer ran bash -n, whitespace check and tk validate, verified log hash/pass markers; no heavy rerun. Reviewer flags landing likely blocked by base main modified .gitignore and untracked .tasks/.gitignore; parent will use tk land and respect refusal without Git workarounds. Publication/hosted CI/final seed proof open."
+  - at: 2026-12-12T17:35:43.371Z
+    commit: b9963c748898
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-typescript/.dsa/01M9NAEFT54996FAQHXS00850A/task-2","branch":"dsa/01M9NAEFT54996FAQHXS00850A/task-2","base":"main","onto":"b9963c748898f9809c229ebbec11398ca6ce85e9","start":"c7f01890f98bbae13f08ebb0a7cac6e279028067","tree":"a027d2d5385a2359dc39446fd0d7bd2cda4cfd17"}'

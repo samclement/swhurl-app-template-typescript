@@ -15,7 +15,8 @@ The check needs Git, Go and the platform module's cached dependencies, uvx, Node
 Python 3 and a local Podman engine (`CONTAINER_ENGINE=docker` selects Docker). It renders the three
 app types from the working tree, validates platform names and declarations, and compares each to
 Copier 9.18.2 at the merged upstream Copier commit, `42fa00845f89382bc0f603228ed2e502385a9456`.
-It compares files and executable paths, omitting only the baseline's `.copier-answers.yml`, then
+It compares files and executable paths, omitting only the baseline's `.copier-answers.yml` and
+normalizing only the exact old reusable workflow caller line to the expected pinned line. It then
 installs locked dependencies, checks, builds, tests and smoke-tests each generated app. No GitHub
 Actions runs, registry writes or app creation are involved.
 
@@ -132,7 +133,9 @@ commit. Missing seeds do not stop that build. Template main keeps seeds for 30 d
 The renderer revision above is reachable from the platform's `main`. Before tagging a reusable
 workflow release, verify that all three hosted Template jobs pass on the exact candidate commit and
 that the registry contains its three matching seed images with the expected declaration and revision
-labels. Tag only that verified commit. The generated caller still uses the released `v0.2.26` pin;
-advance it in a separate reviewed change after the workflow releases and seed proofs. Before
-advancing the platform catalogue, verify the final template SHA, its matching seeds and the creator's
-first-run metadata handoff. The local check does not verify these publication or cutover gates.
+labels. Tag only that verified commit. Generated callers pin `app.yml` to the full released commit
+`f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e` (`v0.2.27`). That commit selects the reusable workflow;
+the final template source commit recorded in `_commit` selects the seed. Before advancing the platform
+catalogue, verify all three hosted Template jobs and their matching registry seeds on that exact
+final source commit, and verify the creator's first-run metadata handoff. The local check does not
+verify these publication or cutover gates.

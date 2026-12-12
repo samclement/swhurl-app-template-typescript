@@ -139,6 +139,20 @@ for type in web-app api worker; do
   reject write_provenance "$fixture" "$acquired"
   cmp "$fixture/expected" "$fixture/.copier-answers.yml"
   rm "$old/.copier-answers.yml"
+  # Normalize only the deliberately changed caller line in the historical output.
+  python3 - "$old/.github/workflows/container.yml" "$out/.github/workflows/container.yml" <<'PYTHON'
+import sys
+from pathlib import Path
+
+old, out = map(Path, sys.argv[1:])
+old_line = b'    uses: samclement/swhurl-app-template-typescript/.github/workflows/app.yml@v0.2.26\n'
+new_line = b'    uses: samclement/swhurl-app-template-typescript/.github/workflows/app.yml@f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e # v0.2.27\n'
+historical = old.read_bytes().splitlines(keepends=True)
+if historical.count(old_line) != 1 or out.read_bytes().splitlines(keepends=True).count(new_line) != 1:
+    sys.exit('Expected exactly one historical v0.2.26 caller line and one pinned v0.2.27 caller line')
+historical[historical.index(old_line)] = new_line
+old.write_bytes(b''.join(historical))
+PYTHON
   diff -r --no-dereference "$old" "$out"
   diff -u <(cd "$old" && find . -type f -perm /111 | LC_ALL=C sort) \
     <(cd "$out" && find . -type f -perm /111 | LC_ALL=C sort)
